@@ -1,0 +1,1006 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MATLAB 互動實驗室</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #0d1522;
+      --panel: #172437;
+      --border: #344860;
+      --text: #f2f6fc;
+      --muted: #b6c6d9;
+      --accent: #77e4c2;
+      font: 16px/1.65 "Microsoft JhengHei", "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background: radial-gradient(ellipse at top right, #1c3852, transparent 55%),
+                  var(--background);
+      min-height: 100vh;
+    }
+
+    header { border-bottom: 1px solid var(--border); }
+    .bar, main { width: min(1100px, calc(100% - 32px)); margin-inline: auto; }
+    .bar, .controls, .source-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .bar, .source-header { justify-content: space-between; }
+    .bar { min-height: 66px; }
+    nav { display: flex; gap: 16px; flex-wrap: wrap; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    main { padding: 36px 0 60px; }
+    h1 { margin: 8px 0; font-size: clamp(2rem, 5vw, 3.7rem); line-height: 1.15; }
+    h2 { margin: 0 0 10px; font-size: 1.25rem; }
+    p { color: var(--muted); }
+    .hero { margin: 24px 0 32px; }
+    .grid, .layout { display: grid; gap: 16px; }
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .layout { grid-template-columns: minmax(0, 1.7fr) minmax(230px, 1fr); }
+
+    .card, .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .card { color: var(--text); }
+    .card:hover { border-color: var(--accent); text-decoration: none; }
+    .card span { display: block; color: var(--accent); margin-top: 14px; }
+    .card p { margin-bottom: 0; }
+    .source { margin-top: 16px; }
+    .controls { margin-bottom: 12px; }
+    .controls label { display: inline-flex; align-items: center; gap: 7px; }
+    input[type="range"] { max-width: 125px; accent-color: var(--accent); }
+
+    button, select {
+      min-height: 40px;
+      padding: 5px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #243751;
+      color: var(--text);
+      font: inherit;
+    }
+
+    button { cursor: pointer; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #102c29; font-weight: bold; }
+    button:disabled { opacity: .5; cursor: default; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .status { color: var(--accent); margin-bottom: 0; }
+    ol { padding-left: 1.4em; }
+    li + li { margin-top: 6px; }
+    #file-name { margin: 0; overflow-wrap: anywhere; }
+
+    pre {
+      max-height: 420px;
+      padding: 14px;
+      overflow: auto;
+      border-radius: 8px;
+      background: #0a1320;
+    }
+
+    code { font: .9rem/1.6 Consolas, monospace; }
+
+    @media (max-width: 740px) {
+      .grid, .layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a href="#home"><strong>MATLAB 互動實驗室</strong></a>
+      <nav aria-label="實驗導覽">
+        <a href="#alexnet">AlexNet</a>
+        <a href="#haar">Haar</a>
+        <a href="#kmeans">K-means</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="home">
+      <div class="hero">
+        <h1>MATLAB 互動實驗室</h1>
+        <p>試玩影像分類、人臉偵測與資料分群，並對照 MATLAB 原始程式碼。</p>
+      </div>
+
+      <div class="grid">
+        <a class="card" href="#alexnet">
+          <h2>AlexNet 影像辨識</h2>
+          <p>查看輸入影像縮放和分類結果。</p>
+          <span>開啟實驗</span>
+        </a>
+        <a class="card" href="#haar">
+          <h2>Haar 鏡頭人臉偵測</h2>
+          <p>觀察虛擬鏡頭中的偵測框和人臉數量。</p>
+          <span>開啟實驗</span>
+        </a>
+        <a class="card" href="#kmeans">
+          <h2>K-means 分群</h2>
+          <p>用散佈圖觀察資料如何分組。</p>
+          <span>開啟實驗</span>
+        </a>
+      </div>
+    </section>
+
+    <section id="lab" hidden>
+      <a href="#home">返回首頁</a>
+      <h1 id="lab-title"></h1>
+      <p id="lab-intro"></p>
+
+      <div class="layout">
+        <div class="panel" id="alex-panel" hidden>
+          <h2>影像分類模擬</h2>
+          <div class="controls">
+            <label>
+              示範影像
+              <select id="alex-example">
+                <option value="cat">貓</option>
+                <option value="ball">籃球</option>
+                <option value="bike">腳踏車</option>
+              </select>
+            </label>
+            <button class="primary" id="alex-run">開始模擬</button>
+            <button id="alex-reset">重設</button>
+          </div>
+          <canvas id="alex-canvas" width="640" height="320"
+                  role="img" aria-label="原始影像與縮放後的示範影像"></canvas>
+          <p id="alex-status" class="status" aria-live="polite"></p>
+          <ul id="alex-scores"></ul>
+        </div>
+
+        <div class="panel" id="haar-panel" hidden>
+          <h2>虛擬鏡頭</h2>
+          <div class="controls">
+            <label>
+              場景
+              <select id="haar-scene">
+                <option value="2">雙人</option>
+                <option value="1">單人</option>
+                <option value="0">空景</option>
+              </select>
+            </label>
+            <button class="primary" id="haar-start">開始偵測</button>
+            <button id="haar-stop" disabled>停止</button>
+          </div>
+          <div class="controls">
+            <label>
+              合併門檻
+              <input type="range" id="haar-threshold" min="1" max="9" value="5">
+              <output id="haar-value" for="haar-threshold">5</output>
+            </label>
+            <label><input type="checkbox" id="haar-mirror" checked> 鏡像</label>
+          </div>
+          <canvas id="haar-canvas" width="640" height="320"
+                  role="img" aria-label="虛擬人物和人臉偵測框"></canvas>
+          <p id="haar-status" class="status" aria-live="polite"></p>
+        </div>
+
+        <div class="panel" id="kmeans-panel" hidden>
+          <h2>二維散佈圖</h2>
+          <div class="controls">
+            <label>
+              群數 K
+              <select id="group-count">
+                <option>2</option><option>3</option><option>4</option>
+                <option selected>5</option><option>6</option><option>7</option>
+                <option>8</option>
+              </select>
+            </label>
+            <button class="primary" id="cluster-auto">自動分群</button>
+            <button id="cluster-step">跑一輪</button>
+            <button id="cluster-new">重新產生資料</button>
+          </div>
+          <canvas id="cluster-canvas" width="640" height="410"
+                  role="img" aria-label="分群散佈圖，顏色代表群組，叉號代表群中心"></canvas>
+          <p id="cluster-status" class="status" aria-live="polite"></p>
+        </div>
+
+        <aside class="panel">
+          <h2>怎麼使用</h2>
+          <ol id="steps"></ol>
+          <p id="note"></p>
+        </aside>
+      </div>
+
+      <section class="panel source">
+        <div class="source-header">
+          <div>
+            <h2>MATLAB 原始程式碼</h2>
+            <p id="file-name"></p>
+          </div>
+          <button id="copy-code">複製 MATLAB 程式碼</button>
+        </div>
+        <pre tabindex="0"><code id="source-code"></code></pre>
+        <p id="copy-status" class="status" aria-live="polite"></p>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const $ = (id) => document.getElementById(id);
+
+    const labs = {
+      alexnet: {
+        title: "AlexNet 影像辨識",
+        intro: "從取得影像、縮放成 227 × 227，到讀取分類標籤。",
+        panel: "alex-panel",
+        file: "Alexnet影像辨識2026.12.2.mlx",
+        steps: [
+          "選擇貓、籃球或腳踏車。",
+          "按「開始模擬」，觀察原始影像和縮放後的影像。",
+          "比較模擬結果中的前三個類別和分數。",
+          "要在 MATLAB 執行原檔時，先準備攝影機和 AlexNet 模型。"
+        ],
+        note: "網頁實際縮放示範影像。辨識類別與分數使用預設資料，未執行 AlexNet 模型。",
+        code: `clc;
+clear;
+
+CamList = webcamlist; %列出可用的camera
+cam = webcam(1);
+
+net = alexnet;
+
+fig = figure('Name','Live 影像辨識','NumberTitle','off');
+
+stopBtn = uicontrol('Style','pushbutton', ...
+                    'String','停止偵測', ...
+                    'Position',[20 20 100 40], ...
+                    'FontSize',12', ...
+                    'Callback',@(src,event) setappdata(fig, 'stopFlag',true));
+
+setappdata(fig, 'stopFlag', false);
+
+while ishandle(fig)
+    if getappdata(fig, 'stopFlag')
+        break;
+    end
+
+    %取得影像
+    I = snapshot(cam);
+    %影像縮放至alexnet輸入層定義的大小
+    image = imresize(I,[227 227]);
+    %影像辨識
+    imshow(image);
+    %影像辨識
+    [Ypred,scores] = classify(net,image);
+    title(['AlexNet辨識類別為:' char(Ypred)]);%中間有一個空格
+
+    %立即更新圖形視窗中的內容
+    drawnow;
+end
+
+clear cam;
+close all;
+disp('關閉camera，結束偵測')`
+      },
+
+      haar: {
+        title: "Haar 鏡頭人臉偵測",
+        intro: "觀察畫面中出現的偵測框，以及門檻如何影響偵測數量。",
+        panel: "haar-panel",
+        file: "Haar鏡頭人臉識別20261021.mlx",
+        steps: [
+          "選擇雙人、單人或空景。",
+          "按「開始偵測」，觀察紅框和畫面下方的人臉數量。",
+          "拖曳門檻滑桿或切換鏡像，再按「停止」結束。",
+          "要在 MATLAB 執行原檔時，先準備攝影機和 Computer Vision Toolbox。"
+        ],
+        note: "網頁用虛擬人物和預設候選框呈現流程。MATLAB 原檔會使用攝影機和 CascadeObjectDetector 實際偵測。",
+        code: `clc;
+clear;
+
+cam = webcam(1);
+
+face_detector = vision.CascadeObjectDetector();
+face_detector.MergeThreshold = 5;
+
+fig = figure('Name','Live 人臉偵測','NumberTitle','off');
+
+stopBtn = uicontrol('Style','pushbutton', ...
+                    'String','停止偵測', ...
+                    'Position',[20 20 100 40], ...
+                    'FontSize',12, ...
+                    'Callback', @(src,event) setappdata(fig, 'stopFlag', true));
+
+setappdata(fig, 'stopFlag',false);
+
+while ishandle(fig)
+    % 檢查是否按下停止鈕
+    if getappdata(fig, 'stopFlag')
+        break
+    end
+
+    % 取得影像並翻轉
+    image = fliplr(snapshot(cam));
+    % image = snapshot(cam);
+    % 人臉偵測
+    bbox = step(face_detector,image);
+    detected_image = insertObjectAnnotation(image, 'rectangle', bbox, 'Detected', ...
+         'FontSize', 20, 'Color', 'red', 'LineWidth', 5, 'TextColor', 'white');
+
+    % 顯示圖像
+    imshow(detected_image);
+    title(['人臉偵測數量為: ' num2str(size(bbox, 1))]);
+    xlabel('點擊左下角的 [停止偵測] 可結束');
+
+    %立即更新圖形視窗中的內容
+    drawnow;
+end
+
+clear cam;
+close all;
+disp('已結束人臉偵測');`
+      },
+
+      kmeans: {
+        title: "K-means 分群",
+        intro: "將二維資料點分到最近的群中心，再逐輪更新中心。",
+        panel: "kmeans-panel",
+        file: "K-means20260923 .mlx",
+        steps: [
+          "網頁預設產生 1,000 個二維常態分布資料點，並設為 5 群。",
+          "按「跑一輪」查看資料點顏色和群中心如何改變。",
+          "按「自動分群」連續迭代，直到群組穩定。",
+          "改變 K 可用同一批資料重新分群。也可以重新產生資料。"
+        ],
+        note: "網頁以 JavaScript 實際計算分群。由於初始中心是隨機選取的，每次結果可能不同。",
+        code: `clc;%清除Command windows內文字
+clear;%清除workspace所有變數資料
+close all;%關閉所有已開啟的figure
+
+number = 1000;%設定生成點數數量
+A = randn(number,2);%隨機分布
+
+figure(1);
+plot(A(:,1),A(:,2),'k.','MarkerSize',10);%用黑點(k.)畫出原始資料分布
+title('原始資料分布圖');%圖片標題
+
+[Idx,Ctrs,SumD,D] = kmeans(A,5);%分5群
+
+plot(A(Idx==1,1),A(Idx==1,2),'r.','MarkerSize',10)
+hold on
+plot(A(Idx==2,1),A(Idx==2,2),'b.','MarkerSize',10)
+hold on
+plot(A(Idx==3,1),A(Idx==3,2),'g.','MarkerSize',10)
+hold on
+plot(A(Idx==4,1),A(Idx==4,2),'Y.','MarkerSize',10)
+hold on
+plot(A(Idx==5,1),A(Idx==5,2),'M.','MarkerSize',10)
+hold on
+plot(Ctrs(:,1),Ctrs(:,2),'kx','MarkerSize',14,'LineWidth',4)
+legend('Cluster 1','Cluster2','Cluster3','Cluster4','Cluster5','centroids','Location','NW');
+title('K-means分5群');`
+      }
+    };
+
+    function clearCanvas(id, color = "#101c2b") {
+      const canvas = $(id);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      return ctx;
+    }
+
+    function drawText(ctx, text, x, y, color = "#c1cfe0", size = 17) {
+      ctx.fillStyle = color;
+      ctx.font = size + 'px "Microsoft JhengHei", "Segoe UI", sans-serif';
+      ctx.fillText(text, x, y);
+    }
+
+    function circle(ctx, x, y, radius, color) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    // AlexNet 影像縮放與預設分類
+    const examples = {
+      cat: { icon: "🐱", color: "#60475e", scores: [["貓", 92], ["狐狸", 5], ["狗", 3]] },
+      ball: { icon: "🏀", color: "#59414a", scores: [["籃球", 95], ["排球", 3], ["網球", 2]] },
+      bike: { icon: "🚲", color: "#26495a", scores: [["腳踏車", 91], ["機車", 6], ["滑板車", 3]] }
+    };
+
+    function drawAlex(showResult) {
+      const example = examples[$("alex-example").value];
+      const image = document.createElement("canvas");
+      image.width = 320;
+      image.height = 240;
+
+      const imageCtx = image.getContext("2d");
+      imageCtx.fillStyle = example.color;
+      imageCtx.fillRect(0, 0, image.width, image.height);
+      imageCtx.font = '108px "Segoe UI Emoji", sans-serif';
+      imageCtx.textAlign = "center";
+      imageCtx.textBaseline = "middle";
+      imageCtx.fillText(example.icon, 160, 122);
+
+      const ctx = clearCanvas("alex-canvas");
+      drawText(ctx, "原始示範影像", 24, 38);
+      drawText(ctx, "模型輸入 · 227 × 227", 347, 38);
+      ctx.drawImage(image, 24, 64, 280, 210);
+
+      ctx.fillStyle = "#25364c";
+      ctx.fillRect(347, 56, 227, 227);
+      $("alex-scores").replaceChildren();
+
+      if (!showResult) {
+        drawText(ctx, "等待縮放", 419, 177);
+        $("alex-status").textContent = "選好影像後，按「開始模擬」。";
+        return;
+      }
+
+      const resized = document.createElement("canvas");
+      resized.width = 227;
+      resized.height = 227;
+      resized.getContext("2d").drawImage(image, 0, 0, 227, 227);
+      ctx.drawImage(resized, 347, 56);
+
+      $("alex-status").textContent = "示範分類結果：" + example.scores[0][0];
+      for (const [name, score] of example.scores) {
+        const item = document.createElement("li");
+        item.textContent = name + "　" + score + "%";
+        $("alex-scores").append(item);
+      }
+    }
+
+    $("alex-run").onclick = () => drawAlex(true);
+    $("alex-reset").onclick = () => drawAlex(false);
+    $("alex-example").onchange = () => drawAlex(false);
+
+    // Haar 虛擬鏡頭
+    let haarTimer = null;
+    let frame = 0;
+
+    function drawHaar() {
+      const ctx = clearCanvas("haar-canvas", "#15263a");
+      const count = Number($("haar-scene").value);
+      const threshold = Number($("haar-threshold").value);
+      const active = haarTimer !== null;
+      let detected = 0;
+
+      $("haar-value").value = threshold;
+      ctx.fillStyle = "#233c53";
+      ctx.fillRect(30, 35, 580, 250);
+      ctx.fillStyle = "#35546a";
+      ctx.fillRect(55, 62, 132, 120);
+      ctx.fillRect(455, 62, 132, 120);
+
+      const people = [
+        { x: count === 1 ? 320 : 210, y: 137, skin: "#edbc91", shirt: "#438a8b", strength: 8 },
+        { x: 415, y: 146, skin: "#b97b62", shirt: "#766da3", strength: 5 }
+      ];
+
+      for (const [i, person] of people.slice(0, count).entries()) {
+        let x = person.x + Math.sin(frame / 10 + i * 2) * 16;
+        if ($("haar-mirror").checked) x = 640 - x;
+        const y = person.y;
+
+        circle(ctx, x, y + 92, 61, person.shirt);
+        circle(ctx, x, y - 3, 38, "#292536");
+        circle(ctx, x, y + 7, 34, person.skin);
+        circle(ctx, x - 11, y + 5, 3, "#2a2834");
+        circle(ctx, x + 11, y + 5, 3, "#2a2834");
+        ctx.fillStyle = "#8a484a";
+        ctx.fillRect(x - 7, y + 22, 14, 3);
+
+        if (active && person.strength >= threshold) {
+          ctx.strokeStyle = "#ff8278";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x - 44, y - 46, 88, 94);
+          drawText(ctx, "Detected", x - 44, y - 55, "#ff9b92", 15);
+          detected++;
+        }
+      }
+
+      const message = active ? "模擬偵測到 " + detected + " 張人臉" : "偵測已停止";
+      if ($("haar-status").textContent !== message) {
+        $("haar-status").textContent = message;
+      }
+      $("haar-start").disabled = active;
+      $("haar-stop").disabled = !active;
+    }
+
+    function stopHaar() {
+      clearInterval(haarTimer);
+      haarTimer = null;
+      drawHaar();
+    }
+
+    $("haar-start").onclick = () => {
+      haarTimer = setInterval(() => {
+        frame++;
+        drawHaar();
+      }, 90);
+      drawHaar();
+    };
+
+    $("haar-stop").onclick = stopHaar;
+    for (const id of ["haar-scene", "haar-threshold", "haar-mirror"]) {
+      $(id).oninput = drawHaar;
+    }
+
+    // K-means 分群
+    const colors = [
+      "#77e4c2", "#ffc07a", "#83b6ff", "#f397bd",
+      "#baa7ff", "#eee483", "#ff8a75", "#a5df83"
+    ];
+
+    let points = [];
+    let centers = [];
+    let memberships = [];
+    let iteration = 0;
+    let converged = false;
+    let clusterTimer = null;
+
+    function randomNormal() {
+      return Math.sqrt(-2 * Math.log(1 - Math.random()))
+        * Math.cos(2 * Math.PI * Math.random());
+    }
+
+    function distanceSquared(a, b) {
+      return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+    }
+
+    function drawClusters() {
+      const ctx = clearCanvas("cluster-canvas");
+      const range = Math.max(3.5, ...points.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))) + 0.2;
+      const factor = 177 / range;
+      const screenX = (x) => 320 + x * factor;
+      const screenY = (y) => 205 - y * factor;
+
+      for (let i = -Math.floor(range); i <= range; i++) {
+        ctx.strokeStyle = i === 0 ? "#57708a" : "#2d3e54";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(screenX(i), 24);
+        ctx.lineTo(screenX(i), 386);
+        ctx.moveTo(55, screenY(i));
+        ctx.lineTo(585, screenY(i));
+        ctx.stroke();
+      }
+
+      drawText(ctx, "x₁", 589, 200);
+      drawText(ctx, "x₂", 328, 28);
+
+      ctx.globalAlpha = 0.78;
+      points.forEach(([x, y], i) => {
+        circle(ctx, screenX(x), screenY(y), 2.7, colors[memberships[i]] || "#a3b5cc");
+      });
+      ctx.globalAlpha = 1;
+
+      centers.forEach(([x, y], i) => {
+        const px = screenX(x);
+        const py = screenY(y);
+        circle(ctx, px, py, 10, "#101c2b");
+        ctx.strokeStyle = colors[i];
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(px - 5, py - 5);
+        ctx.lineTo(px + 5, py + 5);
+        ctx.moveTo(px + 5, py - 5);
+        ctx.lineTo(px - 5, py + 5);
+        ctx.stroke();
+      });
+
+      if (iteration === 0) {
+        $("cluster-status").textContent = "1,000 個資料點 · 尚未分群";
+      } else {
+        const counts = centers.map(() => 0);
+        memberships.forEach((group) => counts[group]++);
+        const countsText = counts.map((n, i) => "第 " + (i + 1) + " 群 " + n + " 點").join("、");
+        $("cluster-status").textContent =
+          "第 " + iteration + " 輪 · " + countsText + (converged ? " · 已收斂" : "");
+      }
+
+      $("cluster-step").disabled = converged || clusterTimer !== null;
+      $("cluster-auto").disabled = converged;
+    }
+
+    function stopClusters() {
+      clearInterval(clusterTimer);
+      clusterTimer = null;
+      $("cluster-auto").textContent = "自動分群";
+    }
+
+    function resetClusters(generate) {
+      stopClusters();
+      if (generate) {
+        points = Array.from({ length: 1000 }, () => [randomNormal(), randomNormal()]);
+      }
+      centers = [];
+      memberships = [];
+      iteration = 0;
+      converged = false;
+      drawClusters();
+    }
+
+    function clusterStep() {
+      if (converged) return;
+
+      if (centers.length === 0) {
+        const count = Number($("group-count").value);
+        const indices = new Set();
+        while (indices.size < count) {
+          indices.add(Math.floor(Math.random() * points.length));
+        }
+        centers = Array.from(indices, (i) => points[i]);
+      }
+
+      const nextMemberships = points.map((point) => {
+        let best = 0;
+        let shortest = distanceSquared(point, centers[0]);
+
+        for (let i = 1; i < centers.length; i++) {
+          const distance = distanceSquared(point, centers[i]);
+          if (distance < shortest) {
+            best = i;
+            shortest = distance;
+          }
+        }
+        return best;
+      });
+
+      const totals = centers.map(() => [0, 0, 0]);
+      points.forEach(([x, y], i) => {
+        const total = totals[nextMemberships[i]];
+        total[0] += x;
+        total[1] += y;
+        total[2]++;
+      });
+
+      centers = totals.map(([x, y, count], i) =>
+        count === 0 ? centers[i] : [x / count, y / count]
+      );
+      converged = nextMemberships.every((group, i) => group === memberships[i]);
+      memberships = nextMemberships;
+      iteration++;
+      if (converged) stopClusters();
+      drawClusters();
+    }
+
+    $("cluster-step").onclick = clusterStep;
+    $("cluster-new").onclick = () => resetClusters(true);
+    $("group-count").onchange = () => resetClusters(false);
+
+    $("cluster-auto").onclick = () => {
+      if (clusterTimer !== null) {
+        stopClusters();
+        drawClusters();
+        return;
+      }
+      clusterTimer = setInterval(clusterStep, 350);
+      $("cluster-auto").textContent = "暫停";
+      clusterStep();
+    };
+
+    // 導覽、使用說明和 MATLAB 程式碼
+    function openPage() {
+      const key = location.hash.slice(1);
+      const lab = Object.hasOwn(labs, key) ? labs[key] : null;
+
+      stopHaar();
+      stopClusters();
+      drawClusters();
+
+      $("home").hidden = Boolean(lab);
+      $("lab").hidden = !lab;
+      if (!lab) {
+        document.title = "MATLAB 互動實驗室";
+        window.scrollTo(0, 0);
+        return;
+      }
+
+      for (const entry of Object.values(labs)) {
+        $(entry.panel).hidden = entry !== lab;
+      }
+
+      $("lab-title").textContent = lab.title;
+      $("lab-intro").textContent = lab.intro;
+      $("file-name").textContent = lab.file;
+      $("note").textContent = lab.note;
+      $("source-code").textContent = lab.code;
+      $("source-code").parentElement.scrollTop = 0;
+      $("copy-status").textContent = "";
+
+      const steps = lab.steps.map((step) => {
+        const item = document.createElement("li");
+        item.textContent = step;
+        return item;
+      });
+      $("steps").replaceChildren(...steps);
+
+      document.title = lab.title + " | MATLAB 互動實驗室";
+      window.scrollTo(0, 0);
+    }
+
+    $("copy-code").onclick = async () => {
+      const code = $("source-code");
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        $("copy-status").textContent = "已複製 MATLAB 程式碼。";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+
+        let copied = false;
+        try {
+          copied = document.execCommand("copy");
+        } catch {
+          copied = false;
+        }
+        $("copy-status").textContent = copied
+          ? "已複製 MATLAB 程式碼。"
+          : "已選取 MATLAB 程式碼，請按 Ctrl + C。";
+      }
+    };
+
+    window.addEventListener("hashchange", openPage);
+    drawAlex(false);
+    resetClusters(true);
+    openPage();
+  </script>
+<script>
+(() => {
+  "use strict";
+
+  const scripts = new Map();
+  let active = null;
+
+  function loadScript(url) {
+    if (!scripts.has(url)) {
+      const loading = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = url;
+        script.onload = resolve;
+        script.onerror = () => {
+          script.remove();
+          reject(new Error("函式庫載入失敗，請確認網路後再試一次。"));
+        };
+        document.head.append(script);
+      }).catch((error) => {
+        scripts.delete(url);
+        throw error;
+      });
+      scripts.set(url, loading);
+    }
+    return scripts.get(url);
+  }
+
+  async function loadMobileNet() {
+    await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js");
+    await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js");
+    const model = await window.mobilenet.load({ version: 2, alpha: 0.5 });
+
+    return async (canvas) => {
+      const predictions = await model.classify(canvas, 3);
+      return predictions.map(({ className, probability }) => {
+        return `${className} ${(probability * 100).toFixed(1)}%`;
+      }).join(" ｜ ");
+    };
+  }
+
+  async function loadHaar() {
+    await loadScript("https://docs.opencv.org/4.13.0/opencv.js");
+    const deadline = performance.now() + 15000;
+
+while (typeof window.cv?.Mat !== "function") {
+  if (performance.now() >= deadline) {
+    throw new Error("OpenCV 初始化逾時，請重新整理後再試。");
+  }
+  await new Promise((resolve) => setTimeout(resolve, 50));
+}
+
+const cv = window.cv;
+
+    const filename = "webcam-frontal-face.xml";
+    const url = "https://cdn.jsdelivr.net/gh/opencv/opencv@4.13.0/data/haarcascades/haarcascade_frontalface_default.xml";
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("無法下載 Haar 人臉分類器。");
+
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    cv.FS_createDataFile("/", filename, bytes, true, false, false);
+
+    const classifier = new cv.CascadeClassifier();
+    if (!classifier.load("/" + filename)) {
+      classifier.delete();
+      throw new Error("無法開啟 Haar 人臉分類器。");
+    }
+
+    return (canvas, ctx) => {
+      const rgba = cv.matFromImageData(
+        ctx.getImageData(0, 0, canvas.width, canvas.height)
+      );
+      const gray = new cv.Mat();
+      const faces = new cv.RectVector();
+
+      try {
+        cv.cvtColor(rgba, gray, cv.COLOR_RGBA2GRAY);
+        cv.equalizeHist(gray, gray);
+
+        const neighbors = Number(document.getElementById("haar-threshold").value);
+        classifier.detectMultiScale(gray, faces, 1.1, neighbors);
+
+        ctx.strokeStyle = "#ff675f";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < faces.size(); i++) {
+          const face = faces.get(i);
+          ctx.strokeRect(face.x, face.y, face.width, face.height);
+        }
+        return `偵測到 ${faces.size()} 張人臉`;
+      } finally {
+        faces.delete();
+        gray.delete();
+        rgba.delete();
+      }
+    };
+  }
+
+  function stopCamera(message = "鏡頭已關閉。") {
+    if (!active) return;
+    const session = active;
+    active = null;
+
+    clearTimeout(session.timer);
+    session.video.srcObject?.getTracks().forEach((track) => track.stop());
+    session.video.srcObject = null;
+
+    session.ui.canvas.hidden = true;
+    session.ui.start.disabled = false;
+    session.ui.stop.disabled = true;
+    session.ui.status.textContent = message;
+  }
+
+  function addCamera(panelId, title, loadDetector, interval, mirrorId) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+
+    const section = document.createElement("section");
+    section.style.marginBottom = "22px";
+    section.innerHTML = `
+      <h2>${title}</h2>
+      <div class="controls">
+        <button type="button" class="primary">開啟真實鏡頭</button>
+        <button type="button" disabled>關閉鏡頭</button>
+      </div>
+      <canvas width="400" height="300" role="img"
+              aria-label="真實鏡頭的辨識畫面" hidden></canvas>
+      <p class="status" aria-live="polite"></p>
+    `;
+    panel.prepend(section);
+
+    const [start, stop] = section.querySelectorAll("button");
+    const canvas = section.querySelector("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const status = section.querySelector("p");
+    const ui = { start, stop, canvas, status };
+    let detectorPromise;
+
+    stop.onclick = () => stopCamera();
+
+    start.onclick = async () => {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        status.textContent = "請用 Chrome 或 Edge 開啟本機檔案，或從 HTTPS 網址開啟網頁。";
+        return;
+      }
+
+      stopCamera();
+      const video = document.createElement("video");
+      video.muted = true;
+      video.playsInline = true;
+
+      const session = { video, ui, timer: null };
+      active = session;
+
+      start.disabled = true;
+      stop.disabled = false;
+      status.textContent = "等待你允許使用攝影機…";
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+
+        if (active !== session) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+
+        video.srcObject = stream;
+        const [track] = stream.getVideoTracks();
+        track.addEventListener("ended", () => {
+          if (active === session) stopCamera("攝影機已中斷。");
+        }, { once: true });
+
+        await video.play();
+        if (active !== session) return;
+
+        canvas.height = Math.round(canvas.width * video.videoHeight / video.videoWidth);
+        canvas.hidden = false;
+
+        function drawFrame() {
+          ctx.save();
+          if (mirrorId && document.getElementById(mirrorId).checked) {
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+          }
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          ctx.restore();
+        }
+
+        drawFrame();
+        status.textContent = "正在載入辨識模型…";
+        detectorPromise ??= loadDetector().catch((error) => {
+          detectorPromise = null;
+          throw error;
+        });
+        const detect = await detectorPromise;
+
+        async function tick() {
+          if (active !== session) return;
+          try {
+            drawFrame();
+            const result = await detect(canvas, ctx);
+            if (active !== session) return;
+            if (status.textContent !== result) status.textContent = result;
+            session.timer = setTimeout(tick, interval);
+          } catch (error) {
+            if (active === session) stopCamera("辨識失敗：" + error.message);
+          }
+        }
+
+        tick();
+      } catch (error) {
+        if (active !== session) return;
+
+        let message = error.message || "請確認網路或攝影機後再試一次。";
+        if (error.name === "NotAllowedError") {
+          message = "瀏覽器未取得鏡頭權限。請在網址列旁允許使用攝影機，再試一次。";
+        } else if (error.name === "NotFoundError" || error.name === "NotReadableError") {
+          message = "找不到可用的攝影機，或攝影機正被其他程式使用。";
+        }
+        stopCamera(message);
+      }
+    };
+  }
+
+  addCamera("alex-panel", "即時物件分類 · MobileNet", loadMobileNet, 300);
+  addCamera("haar-panel", "即時人臉偵測 · Haar", loadHaar, 100, "haar-mirror");
+
+  window.addEventListener("hashchange", () => stopCamera());
+  window.addEventListener("pagehide", () => stopCamera());
+})();
+</script>
+</body>
+</html>
